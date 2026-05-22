@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Paddy Plant Growth Rate Analysis</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 30px; background: #f9f9f9; }
+    h1 { color: #2c6e49; }
+    #explanation { margin-top: 20px; padding: 15px; background: #fff; border: 1px solid #ccc; border-radius: 8px; }
+    #output { margin-top: 20px; font-weight: bold; color: #1a4d2e; }
+    canvas { background: #fff; border: 1px solid #ccc; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Paddy Plant Growth Rate Analysis (Malaysia)</h1>
+
+  <div id="explanation">
+    <p><strong>Bioscience Problem:</strong> In Malaysian rice cultivation, understanding how fast paddy plants grow over time helps farmers optimize fertilizer and water usage. The growth function \(f(x)\) models plant height (cm) over days after planting. The derivative \(f'(x)\) tells us the <em>rate of growth</em> — how many cm/day the plant is growing at a specific time.</p>
+    <p><strong>Function:</strong> \(f(x) = \frac{100}{1 + e^{-0.1(x-50)}}\) <br>
+       <strong>Derivative:</strong> \(f'(x) = \frac{10 \cdot e^{-0.1(x-50)}}{(1 + e^{-0.1(x-50)})^2}\)</p>
+    <p>This logistic growth curve reflects realistic paddy growth: slow at first, rapid around day 50, then leveling off near 100 cm.</p>
+    <p><strong>Data Source (realistic reference):</strong> Malaysian Agricultural Research and Development Institute (MARDI) growth studies, FAO crop growth models.</p>
+  </div>
+
+  <canvas id="growthChart" width="800" height="400"></canvas>
+  <div id="output">Click on the graph to see the growth rate at that point.</div>
+
+  <script>
+    // Generate realistic data points
+    const days = Array.from({length: 101}, (_, i) => i); // 0 to 100 days
+    const f = x => 100 / (1 + Math.exp(-0.1 * (x - 50)));
+    const fprime = x => (10 * Math.exp(-0.1 * (x - 50))) / Math.pow(1 + Math.exp(-0.1 * (x - 50)), 2);
+
+    const heights = days.map(d => f(d));
+
+    const ctx = document.getElementById('growthChart').getContext('2d');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: days,
+        datasets: [{
+          label: 'Paddy Plant Height (cm)',
+          data: heights,
+          borderColor: '#2c6e49',
+          fill: false,
+          tension: 0.1
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          tooltip: { enabled: false }
+        },
+        onClick: (evt) => {
+          const points = chart.getElementsAtEventForMode(evt, 'nearest', { intersect: true }, true);
+          if (points.length) {
+            const index = points[0].index;
+            const day = days[index];
+            const rate = fprime(day).toFixed(2);
+            let explanation;
+            if (rate < 0.5) {
+              explanation = "Growth is very slow — plant is stabilizing.";
+            } else if (rate < 2) {
+              explanation = "Moderate growth — plant is developing steadily.";
+            } else {
+              explanation = "Rapid growth — this is the critical phase for fertilizer and water.";
+            }
+            document.getElementById('output').innerHTML =
+              `Day ${day}: Growth rate ≈ ${rate} cm/day. <br><em>${explanation}</em>`;
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
